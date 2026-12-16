@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ListChecks, MessageSquareText } from 'lucide-react';
+import { Flame, ListChecks, MessageSquareText } from 'lucide-react';
 import Header from './components/Header';
 import DailySummary from './components/DailySummary';
 import FoodList from './components/FoodList';
@@ -14,7 +14,7 @@ export default function App() {
   const [dateKey, setDateKey] = useState(getTodayKey);
   const [dayData, setDayData] = useState(() => loadDay(getTodayKey()));
   const [settings, setSettings] = useState(() => loadSettings());
-  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'foods' (mobil görünüm için)
+  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'summary' | 'foods' (mobil uygulama sekmeleri)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [chatError, setChatError] = useState('');
@@ -147,7 +147,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-10 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:block md:h-auto md:min-h-screen md:overflow-visible md:pb-10">
       <Header
         dateKey={dateKey}
         onChangeDate={handleChangeDate}
@@ -158,8 +158,85 @@ export default function App() {
         onInstallPWA={handleInstallPWA}
       />
 
-      <main className="mx-auto max-w-4xl space-y-4 px-3 pt-4 sm:px-5">
-        {/* Günlük Toplam Özeti */}
+      {/* MOBİL UYGULAMA GÖRÜNÜMÜ (Tam ekran native uygulama düzeni) */}
+      <main className="flex min-h-0 flex-1 flex-col md:hidden">
+        {activeTab === 'chat' && (
+          <div className="min-h-0 flex-1">
+            <ChatPanel
+              dateKey={dateKey}
+              messages={dayData.messages}
+              isLoading={isLoading}
+              error={chatError}
+              hasApiKey={Boolean(settings.apiKey?.trim())}
+              onSendMessage={handleSendMessage}
+              onClearChat={handleClearChat}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+            />
+          </div>
+        )}
+
+        {activeTab === 'summary' && (
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <DailySummary
+              dateKey={dateKey}
+              totals={totals}
+              goals={settings.goals}
+              foodCount={dayData.foods.length}
+            />
+          </div>
+        )}
+
+        {activeTab === 'foods' && (
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <FoodList foods={dayData.foods} onDeleteFood={handleDeleteFood} />
+          </div>
+        )}
+      </main>
+
+      {/* MOBİL SABİT ALT MENÜ BARI */}
+      <nav className="safe-bottom grid shrink-0 grid-cols-3 border-t border-slate-200 bg-white/95 pt-1.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 md:hidden">
+        <button
+          type="button"
+          onClick={() => setActiveTab('chat')}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${
+            activeTab === 'chat'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <MessageSquareText className="h-5 w-5" />
+          <span>Sohbet</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('summary')}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${
+            activeTab === 'summary'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Flame className="h-5 w-5" />
+          <span>Özet ({totals.calories})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('foods')}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${
+            activeTab === 'foods'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <ListChecks className="h-5 w-5" />
+          <span>Besinler ({dayData.foods.length})</span>
+        </button>
+      </nav>
+
+      {/* MASAÜSTÜ GÖRÜNÜMÜ (Aynen korunur) */}
+      <main className="mx-auto hidden max-w-4xl space-y-4 px-5 pt-4 md:block">
         <DailySummary
           dateKey={dateKey}
           totals={totals}
@@ -167,38 +244,8 @@ export default function App() {
           foodCount={dayData.foods.length}
         />
 
-        {/* Mobil Sekme Değiştirici */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900 md:hidden">
-          <button
-            type="button"
-            onClick={() => setActiveTab('chat')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-              activeTab === 'chat'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            <MessageSquareText className="h-4 w-4" />
-            <span>Asistan &amp; Ekle</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('foods')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-              activeTab === 'foods'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            <ListChecks className="h-4 w-4" />
-            <span>Besin Listesi ({dayData.foods.length})</span>
-          </button>
-        </div>
-
-        {/* Ana İçerik: Mobilde sekme bazlı, masaüstünde 2 sütun */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className={`${activeTab === 'chat' ? 'block' : 'hidden'} md:col-span-7 md:block`}>
+        <div className="grid grid-cols-12 gap-4">
+          <div className="col-span-7">
             <ChatPanel
               dateKey={dateKey}
               messages={dayData.messages}
@@ -211,8 +258,8 @@ export default function App() {
             />
           </div>
 
-          <div className={`${activeTab === 'foods' ? 'block' : 'hidden'} md:col-span-5 md:block`}>
-            <div className="mb-2 hidden items-center justify-between md:flex">
+          <div className="col-span-5">
+            <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">
                 Günün Besin Kayıtları ({dayData.foods.length})
               </h2>

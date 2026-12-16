@@ -32,6 +32,7 @@ export default function ChatPanel({
   const [imagePreview, setImagePreview] = useState(null);
   const [imageBase64, setImageBase64] = useState(null);
   const [imageMimeType, setImageMimeType] = useState(null);
+  const [imageError, setImageError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
   const endRef = useRef(null);
@@ -41,14 +42,15 @@ export default function ChatPanel({
   }, [messages, isLoading]);
 
   const attachImageFile = async (file) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    setImageError('');
     try {
       const { preview, base64, mimeType } = await compressImageFile(file);
       setImagePreview(preview);
       setImageBase64(base64);
       setImageMimeType(mimeType);
-    } catch {
-      // Görsel işlenemezse sessizce atla
+    } catch (err) {
+      setImageError(err?.message || 'Fotoğraf yüklenemedi, lütfen tekrar deneyin.');
     }
   };
 
@@ -122,10 +124,10 @@ export default function ChatPanel({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative flex flex-col rounded-2xl border bg-white shadow-sm transition dark:bg-slate-900 ${
+      className={`relative flex h-full flex-col bg-white transition dark:bg-slate-900 md:h-auto md:rounded-2xl md:border md:shadow-sm ${
         isDragging
-          ? 'border-emerald-500 ring-2 ring-emerald-500/30'
-          : 'border-slate-200 dark:border-slate-800'
+          ? 'md:border-emerald-500 md:ring-2 md:ring-emerald-500/30'
+          : 'md:border-slate-200 md:dark:border-slate-800'
       }`}
     >
       {isDragging && (
@@ -178,7 +180,7 @@ export default function ChatPanel({
       )}
 
       {/* Mesaj Listesi */}
-      <div className="max-h-[460px] min-h-[220px] space-y-3 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5 md:max-h-[480px] md:min-h-[260px] md:p-4">
         {messages.length === 0 ? (
           <div className="py-6 text-center">
             <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -260,13 +262,19 @@ export default function ChatPanel({
       </div>
 
       {/* Yüklenen Fotoğraf Önizleme */}
+      {imageError && (
+        <div className="border-t border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+          {imageError}
+        </div>
+      )}
+
       {imagePreview && (
-        <div className="border-t border-slate-100 px-3 pt-2 dark:border-slate-800">
-          <div className="relative inline-block">
+        <div className="flex items-center gap-3 border-t border-slate-100 bg-emerald-50/60 px-3 py-2 dark:border-slate-800 dark:bg-emerald-950/30">
+          <div className="relative shrink-0">
             <img
               src={imagePreview}
               alt="Önizleme"
-              className="h-16 w-16 rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+              className="h-16 w-16 rounded-xl border border-emerald-300 object-cover shadow-sm dark:border-emerald-700"
             />
             <button
               type="button"
@@ -276,6 +284,14 @@ export default function ChatPanel({
             >
               <X className="h-3 w-3" />
             </button>
+          </div>
+          <div className="min-w-0 flex-1 text-xs">
+            <p className="font-semibold text-emerald-800 dark:text-emerald-300">
+              Fotoğraf eklendi
+            </p>
+            <p className="text-slate-600 dark:text-slate-400">
+              İstersen not ekle veya direkt gönder butonuna bas.
+            </p>
           </div>
         </div>
       )}
