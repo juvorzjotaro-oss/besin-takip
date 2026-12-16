@@ -220,17 +220,15 @@ export default function SettingsModal({
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                   Model
                 </label>
-                {activeProvider !== 'gemini' && (
-                  <button
-                    type="button"
-                    onClick={handleFetchModels}
-                    disabled={loadingModels || !form.apiKey?.trim()}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline disabled:opacity-50 dark:text-emerald-400"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${loadingModels ? 'animate-spin' : ''}`} />
-                    <span>{loadingModels ? 'Yükleniyor...' : 'Hesabıma açık modelleri getir'}</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleFetchModels}
+                  disabled={loadingModels || !form.apiKey?.trim()}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline disabled:opacity-50 dark:text-emerald-400"
+                >
+                  <RefreshCw className={`h-3 w-3 ${loadingModels ? 'animate-spin' : ''}`} />
+                  <span>{loadingModels ? 'Yükleniyor...' : 'Hesabıma açık modelleri getir'}</span>
+                </button>
               </div>
               <select
                 value={form.model}

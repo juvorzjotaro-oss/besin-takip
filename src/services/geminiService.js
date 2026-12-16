@@ -44,6 +44,31 @@ export async function fetchAvailableModels(provider, apiKey) {
     return list.length > 0 ? list : PROVIDER_MODELS.openrouter;
   }
 
+  if (provider === 'gemini') {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
+        apiKey.trim()
+      )}`
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `Gemini model listesi alınamadı (HTTP ${res.status})`);
+    }
+    const list = (data.models || [])
+      .filter(
+        (m) =>
+          m.name &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /gemini/i.test(m.name)
+      )
+      .map((m) => {
+        const id = m.name.replace(/^models\//, '');
+        return { id, label: `${m.displayName || id} (${id})` };
+      });
+    return list.length > 0 ? list : PROVIDER_MODELS.gemini;
+  }
+
   return PROVIDER_MODELS.gemini;
 }
 
