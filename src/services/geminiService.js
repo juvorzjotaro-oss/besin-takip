@@ -117,7 +117,7 @@ TEMEL KURALLAR:
    - Besin değerlerini öncelikle Türkiye'nin resmi besin veri tabanı TürKomp, Almanya BLS 4.0 ve paketli ürünlerde ürün etiketi / Open Food Facts verilerine dayandır.
    - Web araması (Google Search) aktif olduğunda özellikle paketli/markalı ürünlerde veya restoran yemeklerinde resmi besin etiketini/kaynağı hızla doğrulayıp gerçekçi ortalama değer sun.
    - Çiğ ve pişmiş ürünleri kesinlikle ayır; pişirme yönteminin etkisini hesaba kat.
-   - Yanıtların (`replyText`) kısa, net ve gereksiz uzatmasız olsun; hızlı okunabilsin. Kesin veri yoksa tahmini olduğunu belirt, uydurma.
+   - Yanıtların ("replyText") kısa, net ve gereksiz uzatmasız olsun; hızlı okunabilsin. Kesin veri yoksa tahmini olduğunu belirt, uydurma.
 
 3. MİKTAR BELİRSİZLİĞİ VE ÇİFT KAYIT ÖNLEME:
    - Kullanıcı miktar, pişirme durumu (çiğ/pişmiş) veya paketli ürün markası konusunda belirsiz bir ifade kullandıysa tahmin yürütme; önce netleştirici soru sor ve "foodsToAdd" dizisini boş [] bırak.
