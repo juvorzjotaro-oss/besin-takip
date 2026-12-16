@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatDateTR } from '../utils/dateUtils';
+import { compressImageFile } from '../utils/imageUtils';
 
 const QUICK_PROMPTS = [
   'Kesin gramaj bilmiyorum, standart porsiyon / ortalama hesap yap.',
@@ -31,6 +32,7 @@ export default function ChatPanel({
   const [imagePreview, setImagePreview] = useState(null);
   const [imageBase64, setImageBase64] = useState(null);
   const [imageMimeType, setImageMimeType] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
   const endRef = useRef(null);
 
@@ -38,22 +40,59 @@ export default function ChatPanel({
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const attachImageFile = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      const { preview, base64, mimeType } = await compressImageFile(file);
+      setImagePreview(preview);
+      setImageBase64(base64);
+      setImageMimeType(mimeType);
+    } catch {
+      // Görsel işlenemezse sessizce atla
+    }
+  };
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || '');
-      const commaIdx = result.indexOf(',');
-      if (commaIdx !== -1) {
-        setImagePreview(result);
-        setImageBase64(result.slice(commaIdx + 1));
-        setImageMimeType(file.type || 'image/jpeg');
+  // Bilgisayarda herhangi bir yerdeyken Ctrl+V ile ekran görüntüsü / fotoğraf yapıştırma
+  useEffect(() => {
+    const handleGlobalPaste = (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            attachImageFile(file);
+            break;
+          }
+        }
       }
     };
-    reader.readAsDataURL(file);
+    window.addEventListener('paste', handleGlobalPaste);
+    return () => window.removeEventListener('paste', handleGlobalPaste);
+  }, []);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) attachImageFile(file);
     e.target.value = '';
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) attachImageFile(file);
   };
 
   const clearImage = () => {
@@ -79,7 +118,23 @@ export default function ChatPanel({
   };
 
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`relative flex flex-col rounded-2xl border bg-white shadow-sm transition dark:bg-slate-900 ${
+        isDragging
+          ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+          : 'border-slate-200 dark:border-slate-800'
+      }`}
+    >
+      {isDragging && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-emerald-600/15 backdrop-blur-[1px]">
+          <div className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+            Yemek fotoğrafını buraya bırakın
+          </div>
+        </div>
+      )}
       {/* Başlık */}
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
         <div className="flex items-center gap-2">
@@ -259,9 +314,9 @@ export default function ChatPanel({
               handleSubmit(e);
             }
           }}
-          placeholder="Yediğiniz besini ve miktarını yazın..."
+          placeholder="Besin yazın veya Ctrl+V ile fotoğraf yapıştırın..."
           disabled={isLoading}
-          className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+          className="max-h-28 min-h-[44px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 sm:min-h-[40px] sm:py-2 sm:text-sm"
         />
 
         <button

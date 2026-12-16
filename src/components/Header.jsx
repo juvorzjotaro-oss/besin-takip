@@ -23,7 +23,7 @@ export default function Header({
   const today = isToday(dateKey);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
+    <header className="safe-top sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
       <div className="mx-auto flex max-w-4xl flex-col gap-2.5 px-3 py-2.5 sm:px-5">
         {/* Üst satır: Logo + Aksiyonlar */}
         <div className="flex items-center justify-between">

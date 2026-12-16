@@ -5,5 +5,19 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
+
+  /* iPhone 15 (iOS Safari) safe-area ve otomatik yakınlaştırma koruması */
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

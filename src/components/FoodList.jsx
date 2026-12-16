@@ -1,8 +1,30 @@
-import React from 'react';
-import { ExternalLink, Info, Trash2, UtensilsCrossed } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Copy, ExternalLink, Info, Trash2, UtensilsCrossed } from 'lucide-react';
 import { formatFoodMicros } from '../utils/nutritionUtils';
 
 export default function FoodList({ foods, onDeleteFood }) {
+  const [copiedId, setCopiedId] = useState(null);
+
+  const handleCopyItem = (item) => {
+    const lines = [
+      `${item.name} – ${item.amount}`,
+      `- Kalori: ${item.calories} kcal`,
+      `- Protein: ${item.protein} g`,
+      `- Karbonhidrat: ${item.carbs} g`,
+      `- Yağ: ${item.fat} g`,
+      `- Lif: ${item.fiber} g`,
+      `- Şeker / Doymuş yağ: ${item.sugar} g / ${item.saturatedFat} g`,
+      `- Vitaminler: ${formatFoodMicros(item.vitamins)}`,
+      `- Mineraller: ${formatFoodMicros(item.minerals)}`,
+      item.otherComponents ? `- Diğer önemli besin bileşenleri: ${item.otherComponents}` : null,
+      `- Kaynak: ${item.source}${item.sourceUrl ? ` (${item.sourceUrl})` : ''}`,
+    ].filter(Boolean);
+
+    navigator.clipboard?.writeText(lines.join('\n')).then(() => {
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 1800);
+    });
+  };
   if (!foods || foods.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-6 text-center dark:border-slate-700 dark:bg-slate-900/40">
@@ -44,15 +66,31 @@ export default function FoodList({ foods, onDeleteFood }) {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onDeleteFood(item.id)}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
-              aria-label={`${item.name} kaydını sil`}
-              title="Kaydı sil"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleCopyItem(item)}
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+                aria-label={`${item.name} kaydını kopyala`}
+                title="Metin olarak kopyala"
+              >
+                {copiedId === item.id ? (
+                  <Check className="h-4 w-4 text-emerald-500" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDeleteFood(item.id)}
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                aria-label={`${item.name} kaydını sil`}
+                title="Kaydı sil"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Düzenli metin listesi (klasik tablo yerine) */}
