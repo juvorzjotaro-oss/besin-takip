@@ -179,11 +179,16 @@ TEMEL KURALLAR:
 function parseAiResponse(rawText) {
   let parsed;
   try {
-    const cleaned = String(rawText || '')
+    let cleaned = String(rawText || '')
       .replace(/^```json\s*/i, '')
       .replace(/^```\s*/i, '')
       .replace(/```$/i, '')
       .trim();
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+    }
     parsed = JSON.parse(cleaned);
   } catch {
     return {
@@ -393,7 +398,7 @@ export async function sendNutritionMessage({
 
     const generationConfig = {
       temperature: 0.2,
-      maxOutputTokens: 1200,
+      maxOutputTokens: 4096,
       responseMimeType: 'application/json',
     };
 
