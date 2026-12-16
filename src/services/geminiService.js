@@ -422,7 +422,7 @@ export async function sendNutritionMessage({
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     try {
       const res = await fetch(endpoint, {
@@ -437,7 +437,7 @@ export async function sendNutritionMessage({
       if (err?.name === 'AbortError') {
         return {
           res: { ok: false, status: 408 },
-          json: { error: { message: 'Zaman aşımı (15 sn)' } },
+          json: { error: { message: 'Zaman aşımı (60 sn)' } },
         };
       }
       throw err;
