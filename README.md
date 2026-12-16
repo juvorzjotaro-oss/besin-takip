@@ -1,14 +1,16 @@
 # BesinTakip — Günlük Besin ve Kalori Takip Asistanı (PWA)
 
-BLS 4.0 (Max Rubner-Institut) ve USDA FoodData Central kaynak önceliğine sahip, gün bazlı izole, sunucusuz (localStorage + JSON yedekleme), Netlify ve PWABuilder Android APK uyumlu Progressive Web App.
+TürKomp ve BLS 4.0 kaynak önceliğine sahip, **çevrimdışı öncelikli (offline-first)**, 281+ yerel Türkiye besini ve ücretsiz Open Food Facts barkod destekli, gün bazlı izole Progressive Web App (PWA).
+
+**Canlı Uygulama:** https://juvorzjotaro-oss.github.io/besin-takip/
 
 ## Özellikler
+- **0ms Çevrimdışı Besin Arama (`tr_foods.json`)**: 281+ temel Türk gıdası, ev yemeği, pilav, makarna, tavuk ve sporcu besininde Türkçe karakter duyarsız anında arama ve gramaj hesaplama.
+- **Ücretsiz Barkod Sorgulama**: Open Food Facts API v2 üzerinden paketli ürünlerin 100g makro değerlerini çeker ve bir sonraki aramada internetsiz çalışması için `localStorage` önbelleğine kaydeder.
 - **Günlük İzolasyon (`gg.aa.yyyy`)**: Her günün besin listesi, sohbet geçmişi ve günlük toplamları kendi içinde izole saklanır.
-- **Metin & Fotoğraf Analizi**: Google Gemini API üzerinden yazılı besin kayıtları ve yemek fotoğrafları analiz edilir.
-- **Kaynak Güvenilirliği**: BLS 4.0 ve USDA FoodData Central öncelikli; çiğ/pişmiş ayrımı, çift kayıt önleme ve belirsiz miktarlarda netleştirici soru sorma kuralları yerleşiktir.
-- **Okunabilir Sunum**: Klasik tablo yerine düzenli metin/kart yapısı ve tek tıkla metin kopyalama.
-- **Çevrimdışı & PWA**: `manifest.json`, `192x192` / `512x512` ikonlar ve `service-worker.js` ile tam PWA uyumluluğu.
-- **Yerel Veri & Yedekleme**: Veriler cihazda `localStorage` içinde saklanır; JSON dışa aktarma ve geri yükleme desteklenir.
+- **Opsiyonel AI Sohbet & Fotoğraf Analizi**: Listede olmayan yemekler veya yemek fotoğrafları için Google Gemini (`gemini-3.5-flash-lite` + otomatik yedek model geçişi), Groq veya OpenRouter desteği.
+- **Tam PWA & Çevrimdışı Destek**: `manifest.json`, `192x192` / `512x512` ikonlar ve `service-worker.js` ile telefon ve bilgisayara uygulama gibi kurulabilir.
+- **Yerel Veri & Yedekleme**: Tüm veriler ve API anahtarı yalnızca kullanıcının kendi cihazında (`localStorage`) saklanır; JSON dışa aktarma ve geri yükleme desteklenir.
 
 ## Yerel Geliştirme
 ```bash
@@ -16,14 +18,12 @@ npm install
 npm run dev
 ```
 
-## Netlify'da Yayınlama
-1. Bu klasörü bir GitHub deposuna yükleyin (veya Netlify'a doğrudan sürükle-bırak yapın).
-2. Netlify, `netlify.toml` dosyasını otomatik algılar:
-   - Build command: `npm run build`
-   - Publish directory: `dist`
-3. Yayınlandıktan sonra siteyi açın, sağ üstteki **Ayarlar** simgesinden kendi **Google Gemini API anahtarınızı** girin.
+## GitHub Pages ile Otomatik Yayınlama
+Bu repo `.github/workflows/deploy.yml` üzerinden **GitHub Pages**'e otomatik olarak yayınlanır:
+1. GitHub reposunda **Settings → Pages** bölümüne girin.
+2. **Build and deployment → Source** seçeneğini **`GitHub Actions`** olarak ayarlayın.
+3. `main` dalına yapılan her `git push` sonrası uygulama otomatik derlenir ve `https://juvorzjotaro-oss.github.io/besin-takip/` adresinde yayınlanır.
 
-## PWABuilder ile Android APK Oluşturma
-1. Netlify üzerinden aldığınız `https://...netlify.app` adresini [PWABuilder](https://www.pwabuilder.com/) adresine yapıştırın.
-2. `manifest.json`, `service-worker.js` ve `192x192` / `512x512` ikonların yeşil onay aldığını görün.
-3. **Package For Stores → Android** seçeneğinden APK / AAB paketini indirip Android cihazınıza kurun.
+## Telefona / Bilgisayara Kurulum (PWA)
+- **Android / Bilgisayar (Chrome / Edge):** Canlı linki açın ve adres çubuğundaki **Uygulamayı Yükle** (veya menüden **Ana Ekrana Ekle**) seçeneğine tıklayın.
+- **iPhone (Safari):** Paylaş simgesi → **Ana Ekrana Ekle**.

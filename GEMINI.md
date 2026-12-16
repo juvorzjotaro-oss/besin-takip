@@ -20,4 +20,4 @@
 ## 4. Agent Çalışma Prensibi
 - Kod değişikliği yapmadan önce mevcut dosya yapısını kontrol et ve yeni dosyalar üretmek yerine var olan mimariyi genişlet.
 - Performansı düşürecek senkron döngülerden veya gereksiz re-render tetikleyen state güncellemelerinden kaçın.
-- **Otomatik Git Güncellemesi (Deploy):** Kod veya veri dosyalarında yapılan her anlamlı değişiklikten sonra değişiklikleri otomatik olarak `git add -A`, anlamlı bir Türkçe commit mesajıyla `git commit` ve `git push` ile uzak depoya gönder ki canlı site (Netlify) anında güncellensin.
+- **Otomatik Git Güncellemesi (Deploy):** Kod, dokümantasyon (`README.md`) veya veri dosyalarında yapılan her anlamlı değişiklikten sonra değişiklikleri otomatik olarak `git add -A`, anlamlı bir Türkçe commit mesajıyla `git commit` ve `git push` ile uzak depoya gönder ki canlı site (**GitHub Pages**: `https://juvorzjotaro-oss.github.io/besin-takip/`) otomatik güncellensin. Netlify artık kullanılmamaktadır.
