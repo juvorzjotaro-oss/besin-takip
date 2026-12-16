@@ -253,17 +253,6 @@ export async function sendNutritionMessage({
       content: msg.text,
     }));
 
-    const userContent =
-      imageBase64 && imageMimeType
-        ? [
-            { type: 'text', text: promptText },
-            {
-              type: 'image_url',
-              image_url: { url: `data:${imageMimeType};base64,${imageBase64}` },
-            },
-          ]
-        : promptText;
-
     const headers = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey.trim()}`,
@@ -274,22 +263,54 @@ export async function sendNutritionMessage({
       headers['X-Title'] = 'BesinTakip';
     }
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: SYSTEM_INSTRUCTION },
-          ...recentHistory,
-          { role: 'user', content: userContent },
-        ],
-      }),
-    });
+    const sendOpenAiCompatible = async (withImage) => {
+      const userContent =
+        withImage && imageBase64 && imageMimeType
+          ? [
+              { type: 'text', text: promptText },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${imageMimeType};base64,${imageBase64}` },
+              },
+            ]
+          : promptText;
 
-    const data = await response.json().catch(() => ({}));
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: SYSTEM_INSTRUCTION },
+            ...recentHistory,
+            { role: 'user', content: userContent },
+          ],
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      return { res, json };
+    };
+
+    let { res: response, json: data } = await sendOpenAiCompatible(true);
+    let fellBackToText = false;
+
+    // Seçili model fotoğraf desteklemiyorsa ("content must be a string" vb.) otomatik metinle devam et
+    if (
+      !response.ok &&
+      imageBase64 &&
+      /content must be a string|image|vision|multimodal/i.test(data?.error?.message || '')
+    ) {
+      if (!userText?.trim()) {
+        throw new Error(
+          'Seçili model fotoğraf desteklemiyor. Lütfen yemeği yazarak gönderin veya OpenRouter üzerinden görsel destekli bir model seçin.'
+        );
+      }
+      ({ res: response, json: data } = await sendOpenAiCompatible(false));
+      fellBackToText = true;
+    }
+
     if (!response.ok) {
       const errMsg = data?.error?.message || `API hatası (HTTP ${response.status})`;
       throw new Error(errMsg);
@@ -300,7 +321,11 @@ export async function sendNutritionMessage({
       throw new Error('API boş yanıt döndürdü. Lütfen tekrar deneyin.');
     }
 
-    return parseAiResponse(rawText);
+    const parsed = parseAiResponse(rawText);
+    if (fellBackToText) {
+      parsed.replyText = `${parsed.replyText}\n\n(Not: Seçili model fotoğraf desteklemediği için yazdığınız metin üzerinden hesaplandı.)`;
+    }
+    return parsed;
   }
 
   // 2. Google Gemini API
