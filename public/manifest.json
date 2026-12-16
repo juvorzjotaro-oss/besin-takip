@@ -1,10 +1,10 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "BesinTakip — Günlük Besin ve Kalori Asistanı",
   "short_name": "BesinTakip",
-  "description": "BLS 4.0 ve USDA FoodData Central odaklı, gün bazlı izole günlük besin, kalori, makro, vitamin ve mineral takip uygulaması.",
-  "start_url": "/",
-  "scope": "/",
+  "description": "TürKomp ve BLS 4.0 odaklı, çevrimdışı öncelikli günlük besin, kalori ve makro takip uygulaması.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0f172a",
@@ -13,25 +13,25 @@
   "categories": ["health", "fitness", "food", "lifestyle"],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
