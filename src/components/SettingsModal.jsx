@@ -168,6 +168,8 @@ export default function SettingsModal({
                 onChange={(e) => {
                   const nextProvider = e.target.value;
                   const firstModel = PROVIDER_MODELS[nextProvider]?.[0]?.id || '';
+                  setLiveModels([]);
+                  setModelFetchError('');
                   setForm({ ...form, provider: nextProvider, model: firstModel });
                 }}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
