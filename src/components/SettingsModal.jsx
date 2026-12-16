@@ -6,13 +6,14 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  RefreshCw,
   Target,
   Upload,
   X,
 } from 'lucide-react';
 import { formatDateTR, getTodayKey } from '../utils/dateUtils';
 import { exportBackupJSON, importBackupJSON, listSavedDateKeys } from '../utils/storage';
-import { PROVIDER_MODELS } from '../services/geminiService';
+import { fetchAvailableModels, PROVIDER_MODELS } from '../services/geminiService';
 
 const PROVIDER_META = {
   groq: {
@@ -47,11 +48,35 @@ export default function SettingsModal({
   const [showKey, setShowKey] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [backupMessage, setBackupMessage] = useState(null);
+  const [liveModels, setLiveModels] = useState([]);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelFetchError, setModelFetchError] = useState('');
   const fileInputRef = useRef(null);
 
   if (!isOpen) return null;
 
   const savedDates = listSavedDateKeys();
+  const activeProvider = form.provider || 'groq';
+  const modelOptions =
+    liveModels.length > 0
+      ? liveModels
+      : PROVIDER_MODELS[activeProvider] || PROVIDER_MODELS.groq;
+
+  const handleFetchModels = async () => {
+    setModelFetchError('');
+    setLoadingModels(true);
+    try {
+      const list = await fetchAvailableModels(activeProvider, form.apiKey);
+      setLiveModels(list);
+      if (list.length > 0 && !list.some((m) => m.id === form.model)) {
+        setForm((prev) => ({ ...prev, model: list[0].id }));
+      }
+    } catch (err) {
+      setModelFetchError(err.message || 'Modeller alınamadı.');
+    } finally {
+      setLoadingModels(false);
+    }
+  };
 
   const handleGoalChange = (key, val) => {
     setForm((prev) => ({
@@ -191,20 +216,38 @@ export default function SettingsModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Model
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Model
+                </label>
+                {activeProvider !== 'gemini' && (
+                  <button
+                    type="button"
+                    onClick={handleFetchModels}
+                    disabled={loadingModels || !form.apiKey?.trim()}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline disabled:opacity-50 dark:text-emerald-400"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${loadingModels ? 'animate-spin' : ''}`} />
+                    <span>{loadingModels ? 'Yükleniyor...' : 'Hesabıma açık modelleri getir'}</span>
+                  </button>
+                )}
+              </div>
               <select
                 value={form.model}
                 onChange={(e) => setForm({ ...form, model: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
-                {(PROVIDER_MODELS[form.provider || 'groq'] || PROVIDER_MODELS.groq).map((m) => (
+                {modelOptions.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
                   </option>
                 ))}
               </select>
+              {modelFetchError && (
+                <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                  {modelFetchError}
+                </p>
+              )}
             </div>
           </div>
 

@@ -6,6 +6,47 @@
 import { formatDateTR } from '../utils/dateUtils';
 import { calculateDailyTotals, formatMicroList } from '../utils/nutritionUtils';
 
+export async function fetchAvailableModels(provider, apiKey) {
+  if (!apiKey || !apiKey.trim()) {
+    throw new Error('Önce API anahtarınızı girin.');
+  }
+
+  if (provider === 'groq') {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey.trim()}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `Groq model listesi alınamadı (HTTP ${res.status})`);
+    }
+    const list = (data.data || [])
+      .filter((m) => m.id && !/whisper|tts|guard|playai/i.test(m.id))
+      .map((m) => ({ id: m.id, label: m.id }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    if (list.length === 0) {
+      throw new Error('Bu Groq anahtarında aktif sohbet modeli bulunamadı.');
+    }
+    return list;
+  }
+
+  if (provider === 'openrouter') {
+    const res = await fetch('https://openrouter.ai/api/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey.trim()}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `OpenRouter model listesi alınamadı (HTTP ${res.status})`);
+    }
+    const list = (data.data || [])
+      .filter((m) => m.id && m.id.endsWith(':free'))
+      .map((m) => ({ id: m.id, label: `${m.name || m.id} (Ücretsiz)` }))
+      .slice(0, 40);
+    return list.length > 0 ? list : PROVIDER_MODELS.openrouter;
+  }
+
+  return PROVIDER_MODELS.gemini;
+}
+
 export const PROVIDER_MODELS = {
   groq: [
     {
