@@ -3,6 +3,7 @@ import { Flame, ListChecks, MessageSquareText } from 'lucide-react';
 import Header from './components/Header';
 import DailySummary from './components/DailySummary';
 import FoodList from './components/FoodList';
+import QuickFoodSearch from './components/QuickFoodSearch';
 import ChatPanel from './components/ChatPanel';
 import SettingsModal from './components/SettingsModal';
 import { getTodayKey } from './utils/dateUtils';
@@ -65,6 +66,14 @@ export default function App() {
     deferredPrompt.prompt();
     await deferredPrompt.userChoice;
     setDeferredPrompt(null);
+  };
+
+  const handleAddFood = (foodEntry) => {
+    const updated = {
+      ...dayData,
+      foods: [...dayData.foods, foodEntry],
+    };
+    setDayData(saveDay(dateKey, updated));
   };
 
   const handleDeleteFood = (foodId) => {
@@ -187,7 +196,8 @@ export default function App() {
         )}
 
         {activeTab === 'foods' && (
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+            <QuickFoodSearch onAddFood={handleAddFood} />
             <FoodList foods={dayData.foods} onDeleteFood={handleDeleteFood} />
           </div>
         )}
@@ -258,8 +268,9 @@ export default function App() {
             />
           </div>
 
-          <div className="col-span-5">
-            <div className="mb-2 flex items-center justify-between">
+          <div className="col-span-5 space-y-3">
+            <QuickFoodSearch onAddFood={handleAddFood} />
+            <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">
                 Günün Besin Kayıtları ({dayData.foods.length})
               </h2>

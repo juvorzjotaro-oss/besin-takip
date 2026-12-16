@@ -36,7 +36,7 @@ export default function Header({
                 BesinTakip
               </h1>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                BLS 4.0 &amp; USDA Odaklı Günlük Asistan
+                TürKomp &amp; BLS 4.0 • Çevrimdışı Besin Takibi
               </p>
             </div>
           </div>

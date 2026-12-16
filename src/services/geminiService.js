@@ -60,7 +60,8 @@ export async function fetchAvailableModels(provider, apiKey) {
           m.name &&
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes('generateContent') &&
-          /gemini/i.test(m.name)
+          /gemini/i.test(m.name) &&
+          !/gemini-(1\.|2\.0|2\.5)/i.test(m.name)
       )
       .map((m) => {
         const id = m.name.replace(/^models\//, '');
@@ -95,12 +96,12 @@ export const PROVIDER_MODELS = {
   ],
   gemini: [
     {
-      id: 'gemini-2.5-flash',
-      label: 'Gemini 2.5 Flash (Fotoğraf + Metin)',
+      id: 'gemini-3.5-flash-lite',
+      label: 'Gemini 3.5 Flash-Lite (En Hızlı • Fotoğraf + Web Arama • Önerilen)',
     },
     {
-      id: 'gemini-2.5-pro',
-      label: 'Gemini 2.5 Pro (Derin Analiz)',
+      id: 'gemini-3.6-flash',
+      label: 'Gemini 3.6 Flash (Yüksek Doğruluk • Fotoğraf + Web Arama)',
     },
   ],
 };
@@ -112,13 +113,11 @@ TEMEL KURALLAR:
    - Yalnızca sana verilen seçili tarihteki besin kayıtlarını ve o günün sohbet geçmişini kullan.
    - Başka günlere ait veri varsayma veya karıştırma.
 
-2. KAYNAK GÜVENİLİRLİĞİ:
-   - Besin değerlerini öncelikle Almanya'nın resmi besin veri tabanı BLS 4.0 (Max Rubner-Institut, https://blsdb.de/), ardından USDA FoodData Central (https://fdc.nal.usda.gov/) verilerine dayandır.
-   - Rastgele bloglar, kullanıcıların oluşturduğu veri tabanları veya kaynağı belirsiz sitelerden değer alma.
-   - Özellikle protein miktarlarında güvenilir kaynak kullan ve kaynak adını/bağlantısını belirt.
-   - Çiğ ve pişmiş ürünleri kesinlikle birbirinden ayır; pişirme yönteminin (haşlama, ızgara, kızartma, fırın vb.) su kaybı ve besin değerlerine etkisini hesaba kat.
-   - Paketli ürünlerde genel veri tabanı yerine öncelikle ürünün kendi besin etiketini kullan.
-   - Kesin veri bulunmuyorsa tahmini değer olduğunu açıkça belirt; hiçbir değeri uydurma.
+2. KAYNAK GÜVENİLİRLİĞİ VE HIZLI ARAŞTIRMA:
+   - Besin değerlerini öncelikle Türkiye'nin resmi besin veri tabanı TürKomp, Almanya BLS 4.0 ve paketli ürünlerde ürün etiketi / Open Food Facts verilerine dayandır.
+   - Web araması (Google Search) aktif olduğunda özellikle paketli/markalı ürünlerde veya restoran yemeklerinde resmi besin etiketini/kaynağı hızla doğrulayıp gerçekçi ortalama değer sun.
+   - Çiğ ve pişmiş ürünleri kesinlikle ayır; pişirme yönteminin etkisini hesaba kat.
+   - Yanıtların (`replyText`) kısa, net ve gereksiz uzatmasız olsun; hızlı okunabilsin. Kesin veri yoksa tahmini olduğunu belirt, uydurma.
 
 3. MİKTAR BELİRSİZLİĞİ VE ÇİFT KAYIT ÖNLEME:
    - Kullanıcı miktar, pişirme durumu (çiğ/pişmiş) veya paketli ürün markası konusunda belirsiz bir ifade kullandıysa tahmin yürütme; önce netleştirici soru sor ve "foodsToAdd" dizisini boş [] bırak.
@@ -137,7 +136,7 @@ TEMEL KURALLAR:
      - Şeker: XX g | Doymuş yağ: XX g
      - Vitamin ve mineraller: Mevcut değerler
      - Diğer önemli besin bileşenleri: Mevcut değerler
-     - Kaynak: BLS 4.0 / USDA FoodData Central / Ürün Etiketi (varsa bağlantı)
+     - Kaynak: TürKomp / BLS 4.0 / Ürün Etiketi (varsa bağlantı)
    - Eksik bilgileri belirt, gereksiz kesinlik iddiasında bulunma.
    - Fotoğraf yüklendiyse fotoğraftaki yiyecekleri ve porsiyonları analiz et; gramaj belirsizse önce sor veya kullanıcının notuna göre tahmini hesapla.
 
@@ -168,8 +167,8 @@ TEMEL KURALLAR:
            { "name": "Sodyum", "amount": 74, "unit": "mg" }
          ],
          "otherComponents": "Kolesterol: 85 mg, Su: ~65 g",
-         "source": "USDA FoodData Central / BLS 4.0",
-         "sourceUrl": "https://fdc.nal.usda.gov/",
+         "source": "TürKomp / BLS 4.0",
+         "sourceUrl": "https://turkomp.tarimorman.gov.tr/",
          "isEstimated": false,
          "notes": "Pişmiş (su kaybı dahil) değerdir."
        }
@@ -210,7 +209,7 @@ function parseAiResponse(rawText) {
         vitamins: Array.isArray(f.vitamins) ? f.vitamins : [],
         minerals: Array.isArray(f.minerals) ? f.minerals : [],
         otherComponents: f.otherComponents ? String(f.otherComponents).trim() : '',
-        source: f.source ? String(f.source).trim() : 'BLS 4.0 / USDA FoodData Central',
+        source: f.source ? String(f.source).trim() : 'TürKomp / BLS 4.0',
         sourceUrl: f.sourceUrl ? String(f.sourceUrl).trim() : '',
         isEstimated: Boolean(f.isEstimated),
         notes: f.notes ? String(f.notes).trim() : '',
@@ -353,8 +352,22 @@ export async function sendNutritionMessage({
     return parsed;
   }
 
-  // 2. Google Gemini API
-  const recentHistory = chatHistory.slice(-12).map((msg) => ({
+  // 2. Google Gemini API (Yoğunluk / 429 / 503 durumunda otomatik yedek modele geçer)
+  const primaryModel =
+    model === 'gemini-2.5-flash'
+      ? 'gemini-3.5-flash-lite'
+      : model === 'gemini-2.5-pro'
+        ? 'gemini-3.6-flash'
+        : model;
+
+  const fallbackModels = [
+    primaryModel,
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+  ].filter((m, i, arr) => m && arr.indexOf(m) === i);
+
+  const recentHistory = chatHistory.slice(-6).map((msg) => ({
     role: msg.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: msg.text }],
   }));
@@ -370,14 +383,27 @@ export async function sendNutritionMessage({
   }
   currentParts.push({ text: promptText });
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+  // Web aramasını sadece kullanıcı açıkça istediğinde aç
+  const needsWebSearch = /araştır|google|web'?den\s*bak|etiketine\s*bak/i.test(userText || '');
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const sendGeminiRequest = async (targetModel, { useSearch, useMinimalThinking }) => {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      targetModel
+    )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+
+    const generationConfig = {
+      temperature: 0.2,
+      maxOutputTokens: 1200,
+      responseMimeType: 'application/json',
+    };
+
+    if (useMinimalThinking) {
+      generationConfig.thinkingConfig = {
+        thinkingLevel: 'MINIMAL',
+      };
+    }
+
+    const body = {
       systemInstruction: {
         parts: [{ text: SYSTEM_INSTRUCTION }],
       },
@@ -388,20 +414,85 @@ export async function sendNutritionMessage({
           parts: currentParts,
         },
       ],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+      generationConfig,
+    };
 
-  const data = await response.json().catch(() => ({}));
+    if (useSearch) {
+      body.tools = [{ google_search: {} }];
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      const json = await res.json().catch(() => ({}));
+      return { res, json };
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        return {
+          res: { ok: false, status: 408 },
+          json: { error: { message: 'Zaman aşımı (15 sn)' } },
+        };
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
+  let response;
+  let data;
+
+  for (let i = 0; i < fallbackModels.length; i += 1) {
+    const candidateModel = fallbackModels[i];
+    ({ res: response, json: data } = await sendGeminiRequest(candidateModel, {
+      useSearch: needsWebSearch,
+      useMinimalThinking: true,
+    }));
+
+    // Seçili model thinkingConfig veya google_search + JSON desteklemiyorsa aynı modelde sade tekrar dene
+    if (
+      !response.ok &&
+      /thinking|google_search|search|tool|response_mime_type|json/i.test(data?.error?.message || '')
+    ) {
+      ({ res: response, json: data } = await sendGeminiRequest(candidateModel, {
+        useSearch: false,
+        useMinimalThinking: false,
+      }));
+    }
+
+    if (response.ok) break;
+
+    // Yoğunluk, kota, zaman aşımı veya model bulunamadıysa sıradaki yedek modele geç
+    const isRetryable =
+      response.status === 429 ||
+      response.status === 503 ||
+      response.status === 500 ||
+      response.status === 408 ||
+      response.status === 404 ||
+      /overloaded|high demand|quota|rate|unavailable|no longer available/i.test(
+        data?.error?.message || ''
+      );
+
+    if (!isRetryable) break;
+  }
+
   if (!response.ok) {
     const errMsg = data?.error?.message || `API hatası (HTTP ${response.status})`;
     throw new Error(errMsg);
   }
 
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const rawText = parts
+    .map((p) => p?.text || '')
+    .join('')
+    .trim();
   if (!rawText) {
     throw new Error('Gemini API boş yanıt döndürdü. Lütfen tekrar deneyin.');
   }

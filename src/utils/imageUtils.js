@@ -3,7 +3,7 @@
  * yapıştırılan (Ctrl+V) görselleri API limitine takılmayacak şekilde sıkıştırır.
  */
 
-export function compressImageFile(file, maxDimension = 1280, quality = 0.82) {
+export function compressImageFile(file, maxDimension = 800, quality = 0.75) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Fotoğraf okunamadı.'));

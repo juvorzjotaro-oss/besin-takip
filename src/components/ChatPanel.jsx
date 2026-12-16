@@ -233,7 +233,7 @@ export default function ChatPanel({
         {isLoading && (
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
-            <span>BLS 4.0 / USDA verileriyle analiz ediliyor...</span>
+            <span>TürKomp &amp; BLS 4.0 verileriyle analiz ediliyor...</span>
           </div>
         )}
 

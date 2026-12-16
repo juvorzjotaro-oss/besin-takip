@@ -74,9 +74,16 @@ export function loadSettings() {
     const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
+    const migratedModel =
+      parsed.model === 'gemini-2.5-flash'
+        ? 'gemini-3.5-flash-lite'
+        : parsed.model === 'gemini-2.5-pro'
+          ? 'gemini-3.6-flash'
+          : parsed.model;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      model: migratedModel || DEFAULT_SETTINGS.model,
       goals: {
         ...DEFAULT_SETTINGS.goals,
         ...(parsed.goals || {}),
