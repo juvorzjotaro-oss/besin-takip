@@ -31,10 +31,14 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          npm run build 2>&1 | tee build.log
-          if [ ${PIPESTATUS[0]} -ne 0 ]; then
+          set +e
+          set +o pipefail
+          npm run build > build.log 2>&1
+          EXIT_CODE=$?
+          cat build.log
+          if [ $EXIT_CODE -ne 0 ]; then
             echo "::error::$(tail -n 20 build.log | tr '\n' ' ')"
-            exit 1
+            exit $EXIT_CODE
           fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
